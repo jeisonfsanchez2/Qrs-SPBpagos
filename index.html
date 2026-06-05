@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sánchez Sport Bar - Terminal</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Teko:wght@500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { barbg: '#080c14' },
+                    fontFamily: { montserrat: ['Montserrat', 'sans-serif'], teko: ['Teko', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type=number] { -moz-appearance: textfield; }
+        
+        /* Prevenir zoom en móviles al hacer tap en inputs */
+        input:focus { outline: none; }
+    </style>
+</head>
+<body class="bg-barbg font-montserrat text-white min-h-screen flex flex-col items-center justify-center p-2 sm:p-4">
+
+    <main class="w-full max-w-md bg-gray-900 rounded-3xl shadow-2xl overflow-hidden border border-gray-800/60">
+        
+        <header class="bg-gradient-to-b from-gray-800 to-gray-900 p-6 text-center border-b border-gray-800">
+            <i class="fa-solid fa-beer-mug-empty text-yellow-500 text-5xl mb-3 drop-shadow-lg"></i>
+            <h1 class="font-teko text-5xl tracking-wide text-white drop-shadow-md m-0">SÁNCHEZ SPORT BAR</h1>
+            <p class="text-gray-400 text-sm font-medium tracking-widest uppercase mt-1">Terminal de Pago</p>
+        </header>
+
+        <div class="p-5 sm:p-6 space-y-5">
+
+            <!-- Pestañas -->
+            <div class="flex bg-gray-800 rounded-xl p-1 shadow-inner gap-1">
+                <button type="button" id="tab-nequi" onclick="seleccionarBanco('nequi')" class="flex-1 bg-yellow-500 text-gray-900 rounded-lg py-3 text-sm font-bold shadow-md transition-all">
+                    Pago Bre-B
+                </button>
+                <button type="button" id="tab-daviplata" onclick="seleccionarBanco('daviplata')" class="flex-1 text-gray-400 hover:text-white rounded-lg py-3 text-sm font-bold transition-all">
+                    DaviPlata Fijo
+                </button>
+            </div>
+
+            <!-- Contenedor del Input de Monto -->
+            <div id="monto-container" class="transition-opacity duration-300">
+                <label for="monto" id="monto-label" class="block text-center text-gray-400 text-sm font-semibold mb-2">
+                    MONTO A COBRAR (COP)
+                </label>
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-gray-500 text-2xl font-bold">$</span>
+                    <!-- inputmode="numeric" es vital para que a los meseros les abra el teclado numérico grande en el celular -->
+                    <input type="number" id="monto" inputmode="numeric" placeholder="0" 
+                        class="w-full bg-gray-950 border-2 border-gray-800 rounded-2xl py-4 px-10 text-center text-4xl font-bold text-white focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500 transition-colors shadow-inner placeholder-gray-700">
+                </div>
+
+                <!-- Botones Rápidos -->
+                <div class="grid grid-cols-4 gap-2 mt-4" id="botones-rapidos">
+                    <button type="button" onclick="setMonto(15000)" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-yellow-500 font-bold py-2 rounded-xl transition-colors text-xs sm:text-sm shadow-md">$15k</button>
+                    <button type="button" onclick="setMonto(35000)" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-yellow-500 font-bold py-2 rounded-xl transition-colors text-xs sm:text-sm shadow-md">$35k</button>
+                    <button type="button" onclick="setMonto(50000)" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-yellow-500 font-bold py-2 rounded-xl transition-colors text-xs sm:text-sm shadow-md">$50k</button>
+                    <button type="button" onclick="setMonto(120000)" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-yellow-500 font-bold py-2 rounded-xl transition-colors text-xs sm:text-sm shadow-md">$120k</button>
+                </div>
+            </div>
+
+            <!-- Selector de Llave Estática (Solo DaviPlata Fijo) -->
+            <div id="selector-llave-estatica" class="hidden transition-opacity duration-300 mb-2">
+                <label class="block text-center text-gray-400 text-xs font-semibold mb-2">
+                    ELIGE LA LLAVE DE DESTINO
+                </label>
+                <div class="flex bg-gray-950 border-2 border-gray-800 rounded-2xl p-1 gap-1">
+                    <button type="button" id="sub-llave-daviplata" onclick="cambiarLlaveEstatica('daviplata')" class="flex-1 bg-red-600 text-white rounded-xl py-3 text-xs sm:text-sm font-bold shadow-md transition-all">
+                        Hacia DaviPlata
+                    </button>
+                    <button type="button" id="sub-llave-nequi" onclick="cambiarLlaveEstatica('nequi')" class="flex-1 text-gray-400 hover:text-white rounded-xl py-3 text-xs sm:text-sm font-bold transition-all">
+                        Hacia Nequi
+                    </button>
+                </div>
+            </div>
+
+            <!-- Botón Generar -->
+            <button type="button" id="btn-generar" 
+                class="w-full bg-yellow-500 hover:bg-yellow-400 text-gray-900 font-extrabold text-xl py-4 rounded-2xl uppercase tracking-wider transition-all transform hover:-translate-y-1 shadow-[0_0_15px_rgba(234,179,8,0.4)] active:translate-y-0 flex items-center justify-center gap-2">
+                <i class="fa-solid fa-qrcode"></i> Generar QR Bre-B
+            </button>
+
+            <!-- Contenedor del QR -->
+            <div class="flex flex-col items-center pt-2 pb-2">
+                <div id="qr-wrapper" class="w-[256px] h-[256px] bg-white rounded-2xl shadow-[0_0_20px_rgba(0,0,0,0.5)] border-4 border-gray-800 flex items-center justify-center relative overflow-hidden">
+                    <div id="qr-placeholder" class="text-center">
+                        <i class="fa-solid fa-qrcode text-gray-300 text-4xl mb-2"></i>
+                        <p class="text-gray-400 text-xs font-bold px-4">EL QR APARECERÁ AQUÍ</p>
+                    </div>
+                    
+                    <!-- Lienzo Nequi Matemático -->
+                    <div id="qr-container" class="absolute inset-0 w-full h-full flex items-center justify-center p-3"></div>
+                    
+                    <!-- Imagen Fija de DaviPlata o Nequi -->
+                    <img id="qr-imagen-fija" src="" alt="QR Fijo" class="hidden absolute inset-0 w-full h-full object-contain p-2 bg-white rounded-xl">
+                </div>
+                
+                <!-- Aviso de Seguridad DaviPlata -->
+                <p id="qr-aviso-daviplata" class="mt-4 text-white text-xs font-medium text-center px-4 bg-red-900/40 border border-red-500/30 rounded-lg p-2 hidden">
+                    <i class="fa-solid fa-circle-info text-red-400"></i> Por seguridad el QR no previsualiza el nombre. El dinero llegará seguro a tu número oficial.
+                </p>
+
+                <p id="qr-status" class="mt-4 text-yellow-500 text-sm font-bold opacity-0 transition-opacity flex items-center gap-2 text-center px-4">
+                    <i class="fa-solid fa-circle-check"></i> Listo para Escanear
+                </p>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Librería qrcode.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <script>
+        const inputMonto = document.getElementById('monto');
+        const contenedorMonto = document.getElementById('monto-container');
+        const botonesRapidos = document.getElementById('botones-rapidos');
+        const labelMonto = document.getElementById('monto-label');
+        const btnGenerar = document.getElementById('btn-generar');
+        const qrContainer = document.getElementById('qr-container');
+        const qrPlaceholder = document.getElementById('qr-placeholder');
+        const qrImagenFija = document.getElementById('qr-imagen-fija');
+        const qrStatus = document.getElementById('qr-status');
+        const qrAvisoDaviplata = document.getElementById('qr-aviso-daviplata');
+        
+        const tabNequi = document.getElementById('tab-nequi');
+        const tabDaviplata = document.getElementById('tab-daviplata');
+        
+        // Nuevos elementos del selector fijo
+        const selectorLlaveEstatica = document.getElementById('selector-llave-estatica');
+        const subLlaveDaviplata = document.getElementById('sub-llave-daviplata');
+        const subLlaveNequi = document.getElementById('sub-llave-nequi');
+        
+        let bancoActual = 'nequi';
+
+        function seleccionarBanco(banco) {
+            bancoActual = banco;
+            
+            tabNequi.className = "flex-1 text-gray-400 hover:text-white rounded-lg py-3 text-sm font-bold transition-all";
+            tabDaviplata.className = "flex-1 text-gray-400 hover:text-white rounded-lg py-3 text-sm font-bold transition-all";
+
+            if (banco === 'nequi') {
+                tabNequi.className = "flex-1 bg-yellow-500 text-gray-900 rounded-lg py-3 text-sm font-bold shadow-md transition-all";
+                btnGenerar.className = "w-full bg-yellow-500 hover:bg-yellow-400 text-gray-900 font-extrabold text-xl py-4 rounded-2xl uppercase tracking-wider transition-all transform hover:-translate-y-1 shadow-[0_0_15px_rgba(234,179,8,0.4)] active:translate-y-0 flex items-center justify-center gap-2";
+                btnGenerar.innerHTML = '<i class="fa-solid fa-qrcode"></i> Generar QR Bre-B';
+                
+                contenedorMonto.style.display = 'block';
+                setTimeout(() => contenedorMonto.style.opacity = '1', 10);
+                inputMonto.disabled = false;
+                botonesRapidos.style.display = 'grid';
+                labelMonto.innerText = "MONTO A COBRAR (COP)";
+                btnGenerar.style.display = 'flex';
+                selectorLlaveEstatica.style.display = 'none';
+                
+                qrAvisoDaviplata.classList.add('hidden');
+                qrStatus.innerHTML = '<i class="fa-solid fa-circle-check"></i> Escanea (Monto Incluido)';
+                qrStatus.className = "mt-4 text-yellow-500 text-sm font-bold opacity-0 transition-opacity flex items-center gap-2 text-center";
+                
+                qrImagenFija.classList.add('hidden');
+                qrContainer.classList.remove('hidden');
+                qrContainer.innerHTML = "";
+                qrPlaceholder.style.display = 'block';
+                
+            } else if (banco === 'daviplata') {
+                tabDaviplata.className = "flex-1 bg-red-600 text-white rounded-lg py-3 text-sm font-bold shadow-md transition-all";
+                btnGenerar.style.display = 'none';
+                
+                contenedorMonto.style.opacity = '0';
+                setTimeout(() => contenedorMonto.style.display = 'none', 300);
+                inputMonto.disabled = true;
+                
+                selectorLlaveEstatica.style.display = 'block';
+                
+                qrAvisoDaviplata.classList.remove('hidden');
+                
+                qrPlaceholder.style.display = 'none';
+                qrContainer.classList.add('hidden');
+                qrImagenFija.classList.remove('hidden');
+                
+                cambiarLlaveEstatica('daviplata');
+            }
+        }
+
+        function cambiarLlaveEstatica(destino) {
+            if (destino === 'daviplata') {
+                subLlaveDaviplata.className = "flex-1 bg-red-600 text-white rounded-xl py-3 text-xs sm:text-sm font-bold shadow-md transition-all";
+                subLlaveNequi.className = "flex-1 text-gray-400 hover:text-white rounded-xl py-3 text-xs sm:text-sm font-bold transition-all";
+                
+                // Carga directa de la imagen JPG
+                qrImagenFija.src = "llave_daviplata.jpg"; 
+                
+                qrStatus.innerHTML = '<i class="fa-solid fa-shield-halved"></i> QR Fijo hacia DaviPlata';
+                qrStatus.className = "mt-4 text-red-500 text-sm font-bold opacity-100 transition-opacity flex items-center gap-2 text-center";
+            } else {
+                subLlaveNequi.className = "flex-1 bg-purple-600 text-white rounded-xl py-3 text-xs sm:text-sm font-bold shadow-md transition-all";
+                subLlaveDaviplata.className = "flex-1 text-gray-400 hover:text-white rounded-xl py-3 text-xs sm:text-sm font-bold transition-all";
+                
+                // Carga directa de la imagen JPG
+                qrImagenFija.src = "llave_nequi.jpg"; 
+                
+                qrStatus.innerHTML = '<i class="fa-solid fa-shield-halved"></i> QR Fijo hacia Nequi';
+                qrStatus.className = "mt-4 text-purple-500 text-sm font-bold opacity-100 transition-opacity flex items-center gap-2 text-center";
+            }
+        }
+
+        function setMonto(cantidad) {
+            inputMonto.value = cantidad;
+        }
+
+        function calcularCRC16(str) {
+            let crc = 0xFFFF;
+            for (let i = 0; i < str.length; i++) {
+                crc ^= (str.charCodeAt(i) << 8);
+                for (let j = 0; j < 8; j++) {
+                    if ((crc & 0x8000) > 0) {
+                        crc = ((crc << 1) ^ 0x1021) & 0xFFFF;
+                    } else {
+                        crc = (crc << 1) & 0xFFFF;
+                    }
+                }
+            }
+            return crc.toString(16).toUpperCase().padStart(4, '0');
+        }
+
+        function construirCadenaEMVCo(banco, montoNumerico) {
+            let payload = "000201";
+
+            if (banco === 'nequi') {
+                payload += "010212"; 
+                payload += "26320014co.com.rbm.lla02103178539015"; 
+                payload += "52045813"; 
+                payload += "5303170"; 
+
+                if (montoNumerico > 0) {
+                    const montoStr = montoNumerico.toString();
+                    const longitudStr = montoStr.length.toString().padStart(2, '0');
+                    payload += "54" + longitudStr + montoStr;
+                }
+
+                payload += "5802CO";
+                payload += "5914Jeison Sanchez";
+                payload += "6006Bogota";
+                
+                payload += "6304";
+                const crc16Hex = calcularCRC16(payload);
+                return payload + crc16Hex;
+            }
+        }
+
+        function generarQR() {
+            if (bancoActual === 'daviplata') return; 
+
+            const rawMonto = inputMonto.value;
+            const montoNumerico = Math.floor(Math.abs(Number(rawMonto)));
+
+            if (bancoActual === 'nequi' && montoNumerico <= 0) {
+                alert("Ingresa un monto válido para generar el código de Nequi.");
+                return;
+            }
+
+            const emvcoString = construirCadenaEMVCo(bancoActual, montoNumerico);
+            
+            qrPlaceholder.style.display = 'none';
+            qrContainer.innerHTML = ""; 
+
+            new QRCode(qrContainer, {
+                text: emvcoString,
+                width: 230,
+                height: 230,
+                colorDark : "#000000",
+                colorLight : "#ffffff",
+                correctLevel : QRCode.CorrectLevel.M 
+            });
+
+            qrStatus.classList.remove('opacity-0');
+            qrStatus.classList.add('opacity-100');
+        }
+
+        btnGenerar.addEventListener('click', generarQR);
+        inputMonto.addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') generarQR();
+        });
+        
+        seleccionarBanco('nequi');
+    </script>
+</body>
+</html>
