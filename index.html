@@ -2,237 +2,627 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Sánchez Sport Bar - Terminal</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sánchez Sport Bar - Terminal de Pago Bre-B & Nequi</title>
     
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Teko:wght@500;600;700&display=swap" rel="stylesheet">
-    
-    <!-- FontAwesome -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
-    <!-- Tailwind CSS -->
+    <!-- Tailwind CSS para diseño moderno -->
     <script src="https://cdn.tailwindcss.com"></script>
     
+    <!-- Configuración personalizada del tema deportivo -->
     <script>
         tailwind.config = {
             theme: {
                 extend: {
-                    colors: { barbg: '#080c14' },
-                    fontFamily: { montserrat: ['Montserrat', 'sans-serif'], teko: ['Teko', 'sans-serif'] }
+                    colors: {
+                        sportDark: '#070a13',      // Fondo oscuro premium
+                        sportCard: '#0f172a',      // Gris azulado profundo
+                        sportAccent: '#f59e0b',    // Ámbar deportivo
+                        sportEmerald: '#10b981'    // Verde esmeralda de confirmación
+                    },
+                    fontFamily: {
+                        montserrat: ['Montserrat', 'sans-serif'],
+                        teko: ['Teko', 'sans-serif']
+                    }
                 }
             }
         }
     </script>
+    
+    <!-- Google Fonts: Montserrat (textos legibles) y Teko (estilo deportivo) -->
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Teko:wght@500;700&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome para iconografía limpia -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Librería QRCode.js para generación matemática local de códigos QR -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- Motor QR de alta capacidad (Versión 1-40) para tramas largas Bre-B con Tag 54 sin desbordamiento -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+    <!-- Librería jsQR para decodificar matemáticamente los QRs oficiales de Nequi, Bre-B y Daviplata -->
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    <!-- Librería PDF.js para leer directamente el PDF oficial descargado de Daviplata / Bancos -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 
     <style>
-        input[type=number]::-webkit-inner-spin-button, 
-        input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-        input[type=number] { -moz-appearance: textfield; }
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: #070a13;
+            background-image: radial-gradient(circle at top right, rgba(245, 158, 11, 0.05), transparent 40%);
+        }
         
-        /* Prevenir zoom en móviles al hacer tap en inputs */
-        input:focus { outline: none; }
+        .font-teko {
+            font-family: 'Teko', sans-serif;
+        }
+
+        /* Animación de destello suave al regenerar el código QR */
+        @keyframes qrUpdate {
+            0% {
+                transform: scale(0.96);
+                opacity: 0.8;
+                filter: brightness(1.2);
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+                filter: brightness(1);
+            }
+        }
+
+        .animate-qr-update {
+            animation: qrUpdate 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Estilos limpios de impresión directa sin ventanas emergentes */
+        @media print {
+            body {
+                background: #ffffff !important;
+                color: #000000 !important;
+            }
+            header, footer, #unconfiguredBanner, #configModal, #appToast, .no-print {
+                display: none !important;
+            }
+            main {
+                display: flex !important;
+                justify-content: center !important;
+                align-items: center !important;
+                padding: 0 !important;
+                min-height: 100vh !important;
+            }
+            #paymentPoster {
+                box-shadow: none !important;
+                border: 2px dashed #9ca3af !important;
+                margin: 0 auto !important;
+            }
+        }
     </style>
 </head>
-<body class="bg-barbg font-montserrat text-white min-h-screen flex flex-col items-center justify-center p-2 sm:p-4">
+<body class="text-gray-100 min-h-screen flex flex-col justify-between">
 
-    <main class="w-full max-w-md bg-gray-900 rounded-3xl shadow-2xl overflow-hidden border border-gray-800/60">
-        
-        <header class="bg-gradient-to-b from-gray-800 to-gray-900 p-6 text-center border-b border-gray-800">
-            <i class="fa-solid fa-beer-mug-empty text-yellow-500 text-5xl mb-3 drop-shadow-lg"></i>
-            <h1 class="font-teko text-5xl tracking-wide text-white drop-shadow-md m-0">SÁNCHEZ SPORT BAR</h1>
-            <p class="text-gray-400 text-sm font-medium tracking-widest uppercase mt-1">Terminal de Pago</p>
-        </header>
+    <!-- HEADER DEL BAR -->
+    <header class="border-b border-gray-800 bg-sportCard/85 backdrop-blur-md sticky top-0 z-40">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex flex-row justify-between items-center gap-3">
+            <div class="flex items-center gap-3">
+                <div class="bg-amber-500 text-black p-2 rounded-xl shadow-lg flex items-center justify-center">
+                    <i class="fa-solid fa-beer-mug-empty text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-teko text-2xl sm:text-3xl tracking-wider text-amber-500 font-bold uppercase leading-none">
+                        SÁNCHEZ SPORT BAR
+                    </h1>
+                    <p class="text-[9px] text-gray-400 font-semibold tracking-widest uppercase">
+                        Generador de QR Interoperable Bre-B
+                    </p>
+                </div>
+            </div>
 
-        <div class="p-5 sm:p-6 space-y-5">
-
-            <!-- Pestañas -->
-            <div class="flex bg-gray-800 rounded-xl p-1 shadow-inner gap-1">
-                <button type="button" id="tab-nequi" onclick="seleccionarBanco('nequi')" class="flex-1 bg-yellow-500 text-gray-900 rounded-lg py-3 text-sm font-bold shadow-md transition-all">
-                    Pago Bre-B
+            <div class="flex items-center gap-2">
+                <button 
+                    onclick="openConfigModal()"
+                    class="flex items-center gap-2 text-xs bg-gray-800/80 hover:bg-amber-500 hover:text-black text-gray-300 font-bold px-3.5 py-2 rounded-xl border border-gray-700 transition-all"
+                >
+                    <i class="fa-solid fa-gear"></i>
+                    <span>QRs Oficiales Activos ✓</span>
                 </button>
-                <button type="button" id="tab-daviplata" onclick="seleccionarBanco('daviplata')" class="flex-1 text-gray-400 hover:text-white rounded-lg py-3 text-sm font-bold transition-all">
-                    DaviPlata Fijo
-                </button>
             </div>
-
-            <!-- Contenedor del Input de Monto -->
-            <div id="monto-container" class="transition-opacity duration-300">
-                <label for="monto" id="monto-label" class="block text-center text-gray-400 text-sm font-semibold mb-2">
-                    MONTO A COBRAR (COP)
-                </label>
-                <div class="relative">
-                    <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-gray-500 text-2xl font-bold">$</span>
-                    <!-- inputmode="numeric" es vital para que a los meseros les abra el teclado numérico grande en el celular -->
-                    <input type="number" id="monto" inputmode="numeric" placeholder="0" 
-                        class="w-full bg-gray-950 border-2 border-gray-800 rounded-2xl py-4 px-10 text-center text-4xl font-bold text-white focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500 transition-colors shadow-inner placeholder-gray-700">
-                </div>
-
-                <!-- Botones Rápidos -->
-                <div class="grid grid-cols-4 gap-2 mt-4" id="botones-rapidos">
-                    <button type="button" onclick="setMonto(15000)" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-yellow-500 font-bold py-2 rounded-xl transition-colors text-xs sm:text-sm shadow-md">$15k</button>
-                    <button type="button" onclick="setMonto(35000)" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-yellow-500 font-bold py-2 rounded-xl transition-colors text-xs sm:text-sm shadow-md">$35k</button>
-                    <button type="button" onclick="setMonto(50000)" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-yellow-500 font-bold py-2 rounded-xl transition-colors text-xs sm:text-sm shadow-md">$50k</button>
-                    <button type="button" onclick="setMonto(120000)" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-yellow-500 font-bold py-2 rounded-xl transition-colors text-xs sm:text-sm shadow-md">$120k</button>
-                </div>
-            </div>
-
-            <!-- Selector de Llave Estática (Solo DaviPlata Fijo) -->
-            <div id="selector-llave-estatica" class="hidden transition-opacity duration-300 mb-2">
-                <label class="block text-center text-gray-400 text-xs font-semibold mb-2">
-                    ELIGE LA LLAVE DE DESTINO
-                </label>
-                <div class="flex bg-gray-950 border-2 border-gray-800 rounded-2xl p-1 gap-1">
-                    <button type="button" id="sub-llave-daviplata" onclick="cambiarLlaveEstatica('daviplata')" class="flex-1 bg-red-600 text-white rounded-xl py-3 text-xs sm:text-sm font-bold shadow-md transition-all">
-                        Hacia DaviPlata
-                    </button>
-                    <button type="button" id="sub-llave-nequi" onclick="cambiarLlaveEstatica('nequi')" class="flex-1 text-gray-400 hover:text-white rounded-xl py-3 text-xs sm:text-sm font-bold transition-all">
-                        Hacia Nequi
-                    </button>
-                </div>
-            </div>
-
-            <!-- Botón Generar -->
-            <button type="button" id="btn-generar" 
-                class="w-full bg-yellow-500 hover:bg-yellow-400 text-gray-900 font-extrabold text-xl py-4 rounded-2xl uppercase tracking-wider transition-all transform hover:-translate-y-1 shadow-[0_0_15px_rgba(234,179,8,0.4)] active:translate-y-0 flex items-center justify-center gap-2">
-                <i class="fa-solid fa-qrcode"></i> Generar QR Bre-B
-            </button>
-
-            <!-- Contenedor del QR -->
-            <div class="flex flex-col items-center pt-2 pb-2">
-                <div id="qr-wrapper" class="w-[256px] h-[256px] bg-white rounded-2xl shadow-[0_0_20px_rgba(0,0,0,0.5)] border-4 border-gray-800 flex items-center justify-center relative overflow-hidden">
-                    <div id="qr-placeholder" class="text-center">
-                        <i class="fa-solid fa-qrcode text-gray-300 text-4xl mb-2"></i>
-                        <p class="text-gray-400 text-xs font-bold px-4">EL QR APARECERÁ AQUÍ</p>
-                    </div>
-                    
-                    <!-- Lienzo Nequi Matemático -->
-                    <div id="qr-container" class="absolute inset-0 w-full h-full flex items-center justify-center p-3"></div>
-                    
-                    <!-- Imagen Fija de DaviPlata o Nequi -->
-                    <img id="qr-imagen-fija" src="" alt="QR Fijo" class="hidden absolute inset-0 w-full h-full object-contain p-2 bg-white rounded-xl">
-                </div>
-                
-                <!-- Aviso de Seguridad DaviPlata -->
-                <p id="qr-aviso-daviplata" class="mt-4 text-white text-xs font-medium text-center px-4 bg-red-900/40 border border-red-500/30 rounded-lg p-2 hidden">
-                    <i class="fa-solid fa-circle-info text-red-400"></i> Por seguridad el QR no previsualiza el nombre. El dinero llegará seguro a tu número oficial.
-                </p>
-
-                <p id="qr-status" class="mt-4 text-yellow-500 text-sm font-bold opacity-0 transition-opacity flex items-center gap-2 text-center px-4">
-                    <i class="fa-solid fa-circle-check"></i> Listo para Escanear
-                </p>
-            </div>
-
         </div>
+    </header>
+
+    <!-- NOTIFICACIÓN TOAST FLOTANTE -->
+    <div id="appToast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-emerald-500 text-black font-bold text-xs px-5 py-3 rounded-xl shadow-2xl z-50 hidden transition-all"></div>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="max-w-5xl mx-auto px-4 py-6 w-full flex-grow grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+        
+        <!-- COLUMNA IZQUIERDA: PANEL DE COBRO Y MONTOS -->
+        <section class="no-print bg-sportCard rounded-3xl p-6 border border-gray-800 shadow-2xl flex flex-col justify-between h-fit relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-amber-500 to-amber-600"></div>
+            
+            <div>
+                <!-- Selector de Billetera Destino -->
+                <div class="mb-5">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-2">1. Seleccionar Destino de Cobro</p>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button 
+                            id="tabNequi"
+                            onclick="selectWallet('nequi')" 
+                            class="py-3 px-4 rounded-xl font-bold text-xs uppercase tracking-wider border transition-all flex items-center justify-center gap-2 bg-amber-500 text-black border-amber-500 shadow-lg"
+                        >
+                            <i class="fa-solid fa-bolt"></i> Bre-B / Nequi
+                        </button>
+                        <button 
+                            id="tabDaviplata"
+                            onclick="selectWallet('daviplata')" 
+                            class="py-3 px-4 rounded-xl font-bold text-xs uppercase tracking-wider border transition-all flex items-center justify-center gap-2 bg-sportDark text-gray-300 border-gray-800 hover:border-red-500/50"
+                        >
+                            <i class="fa-solid fa-wallet text-red-500"></i> Daviplata
+                        </button>
+                    </div>
+                </div>
+
+                <h2 class="text-[11px] font-bold mb-2 uppercase tracking-wider text-gray-400">
+                    2. Monto a Cobrar en Barra
+                </h2>
+                
+                <!-- Display del Valor -->
+                <div class="relative mb-4">
+                    <span class="absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-bold text-gray-400">$</span>
+                    <input 
+                        type="number" 
+                        id="amountInput" 
+                        placeholder="Monto Libre / Cualquier Valor" 
+                        min="0"
+                        step="100"
+                        onkeydown="if(event.key === 'Enter') generateCustomQR()"
+                        class="w-full bg-sportDark border border-gray-700 rounded-2xl py-3.5 pl-10 pr-16 text-2xl sm:text-3xl font-teko tracking-wide text-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent transition-all placeholder:text-gray-600"
+                    >
+                    <span class="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-bold text-gray-400">COP</span>
+                </div>
+
+                <!-- Botones de Acceso Rápido -->
+                <div class="grid grid-cols-4 gap-2 mb-4">
+                    <button type="button" onclick="setQuickAmount(15000)" class="bg-sportDark hover:bg-amber-500 hover:text-black py-2.5 rounded-xl border border-gray-800 hover:border-transparent text-xs sm:text-sm font-bold transition-all">
+                        $15k
+                    </button>
+                    <button type="button" onclick="setQuickAmount(35000)" class="bg-sportDark hover:bg-amber-500 hover:text-black py-2.5 rounded-xl border border-gray-800 hover:border-transparent text-xs sm:text-sm font-bold transition-all">
+                        $35k
+                    </button>
+                    <button type="button" onclick="setQuickAmount(50000)" class="bg-sportDark hover:bg-amber-500 hover:text-black py-2.5 rounded-xl border border-gray-800 hover:border-transparent text-xs sm:text-sm font-bold transition-all">
+                        $50k
+                    </button>
+                    <button type="button" onclick="setQuickAmount(120000)" class="bg-sportDark hover:bg-amber-500 hover:text-black py-2.5 rounded-xl border border-gray-800 hover:border-transparent text-xs sm:text-sm font-bold transition-all">
+                        $120k
+                    </button>
+                </div>
+
+                <!-- Diagnóstico Automático de Vigencia Bancaria y Modo de Precarga de Monto -->
+                <div class="bg-sportDark/90 border border-gray-800 rounded-2xl p-3.5 mb-5">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-gray-300 flex items-center gap-1.5">
+                            <i class="fa-solid fa-sliders text-amber-400"></i> Modo de Monto en QR:
+                        </span>
+                        <span id="signatureStatusBadge" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-400">Falta Vincular QR</span>
+                    </div>
+
+                    <!-- Selector por billetera: Inyectar Tag 54 (manteniendo 01=11) vs QR Fijo Original -->
+                    <div class="grid grid-cols-2 gap-2 mb-2">
+                        <button
+                            id="btnModeTag54"
+                            type="button"
+                            onclick="setWalletAmountMode('tag54')"
+                            class="py-2 px-2.5 rounded-xl text-[10px] font-extrabold uppercase tracking-wider border transition-all bg-emerald-500 text-black border-emerald-500"
+                        >
+                            <i class="fa-solid fa-money-bill-transfer mr-1"></i> Precargar Monto (Tag 54)
+                        </button>
+                        <button
+                            id="btnModeStatic"
+                            type="button"
+                            onclick="setWalletAmountMode('static_only')"
+                            class="py-2 px-2.5 rounded-xl text-[10px] font-bold uppercase tracking-wider border transition-all bg-sportCard text-gray-400 border-gray-800 hover:text-white"
+                        >
+                            <i class="fa-solid fa-lock mr-1"></i> QR Fijo (Sin Tag 54)
+                        </button>
+                    </div>
+
+                    <p id="modeHintText" class="text-[10px] text-gray-400 mt-1 leading-relaxed">
+                        Al ingresar un valor mayor a $0 se inyecta el Tag 54 conservando Tag 01=11 (estático) y recalculando el CRC-16. Si algún banco bloquea modificar su firma Tag 91, cambia esa billetera a "QR Fijo".
+                    </p>
+
+                    <!-- Selector de Destinatario en Tag 59 (Corrige el "0" que Daviplata trae de fábrica en el PDF) -->
+                    <div class="mt-3 pt-3 border-t border-gray-800">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-gray-300 flex items-center gap-1.5">
+                                <i class="fa-solid fa-user-check text-emerald-400"></i> Destinatario en App Bancaria (Tag 59):
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button
+                                id="btnTag59Key"
+                                type="button"
+                                onclick="setWalletTag59Mode('llave')"
+                                class="py-1.5 px-2 rounded-lg text-[9px] font-extrabold uppercase tracking-wider border transition-all bg-emerald-500 text-black border-emerald-500"
+                            >
+                                Mi Llave
+                            </button>
+                            <button
+                                id="btnTag59Alpha"
+                                type="button"
+                                onclick="setWalletTag59Mode('alphanum')"
+                                class="py-1.5 px-2 rounded-lg text-[9px] font-bold uppercase tracking-wider border transition-all bg-sportCard text-gray-400 border-gray-800 hover:text-white"
+                            >
+                                Nombre (Sin @)
+                            </button>
+                            <button
+                                id="btnTag59Orig"
+                                type="button"
+                                onclick="setWalletTag59Mode('original')"
+                                class="py-1.5 px-2 rounded-lg text-[9px] font-bold uppercase tracking-wider border transition-all bg-sportCard text-gray-400 border-gray-800 hover:text-white"
+                            >
+                                Original PDF
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Botones de Acción -->
+            <div class="space-y-3">
+                <button 
+                    onclick="generateCustomQR()"
+                    class="w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-black uppercase py-4 rounded-xl shadow-lg active:scale-[0.98] transition-all flex items-center justify-center gap-2 text-sm tracking-widest"
+                >
+                    <i class="fa-solid fa-qrcode text-lg"></i>
+                    Aplicar Monto a Pagar
+                </button>
+                
+                <div class="grid grid-cols-2 gap-3">
+                    <button 
+                        onclick="clearAmount()" 
+                        class="bg-gray-900 hover:bg-gray-800 text-gray-400 hover:text-white py-3 px-4 rounded-xl border border-gray-800 text-xs font-bold transition-all"
+                    >
+                        <i class="fa-solid fa-eraser mr-1"></i> Monto Libre
+                    </button>
+                    <button 
+                        onclick="printPoster()" 
+                        class="bg-gray-900 hover:bg-gray-800 text-gray-400 hover:text-white py-3 px-4 rounded-xl border border-gray-800 text-xs font-bold transition-all"
+                    >
+                        <i class="fa-solid fa-print mr-1"></i> Imprimir Cartel
+                    </button>
+                </div>
+            </div>
+        </section>
+        
+        <!-- COLUMNA DERECHA: CARTEL DE PAGO OFICIAL -->
+        <section class="flex flex-col items-center justify-center gap-3">
+            
+            <!-- Banner de estado del QR oficial -->
+            <div id="unconfiguredBanner" onclick="openConfigModal()" class="cursor-pointer w-full max-w-[350px] bg-amber-500/15 border border-amber-500/50 text-amber-300 px-4 py-2.5 rounded-2xl text-xs flex items-center justify-between gap-3 hover:bg-amber-500/25 transition-all hidden">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-solid fa-triangle-exclamation text-amber-400 text-base"></i>
+                    <span class="font-semibold leading-tight">Falta cargar tu QR real actualizado para esta billetera. Toca aquí.</span>
+                </div>
+                <i class="fa-solid fa-chevron-right text-xs"></i>
+            </div>
+
+            <!-- Cartel físico portable -->
+            <div id="paymentPoster" class="bg-white text-gray-900 w-full max-w-[350px] rounded-[32px] p-7 shadow-2xl flex flex-col items-center border border-gray-100 relative">
+                
+                <!-- Encabezado Dinámico (Bre-B / Nequi o Daviplata) -->
+                <div id="posterHeaderNequi" class="w-full flex items-center justify-center gap-3 mb-5">
+                    <div class="flex items-center">
+                        <span class="font-teko text-3xl font-bold tracking-tight text-[#00BAC6]">Bre-<span class="text-[#3b52b3]">B</span></span>
+                    </div>
+                    <div class="h-6 w-[1.5px] bg-gray-300"></div>
+                    <div class="flex items-center gap-1">
+                        <span class="text-3xl font-black text-black leading-none tracking-tighter">N</span>
+                        <div class="w-3.5 h-3.5 bg-[#E6007E] rounded-[3px] self-start mt-2"></div>
+                    </div>
+                </div>
+
+                <div id="posterHeaderDaviplata" class="w-full items-center justify-center gap-3 mb-5 hidden">
+                    <div class="flex items-center">
+                        <span class="font-teko text-3xl font-bold tracking-tight text-[#00BAC6]">Bre-<span class="text-[#3b52b3]">B</span></span>
+                    </div>
+                    <div class="h-6 w-[1.5px] bg-gray-300"></div>
+                    <div class="flex items-center gap-1.5 bg-[#ED1C27] text-white px-3 py-1 rounded-xl">
+                        <i class="fa-solid fa-mobile-screen text-xs"></i>
+                        <span class="font-extrabold text-sm tracking-tight">DaviPlata</span>
+                    </div>
+                </div>
+
+                <!-- Marco Contenedor del Código QR (Zona blanca amplia para lectura rápida de códigos densos) -->
+                <div class="bg-white p-3.5 rounded-3xl shadow-xl border border-gray-100 flex items-center justify-center w-[248px] h-[248px] transition-all duration-300">
+                    <div id="qrcode" class="transition-all duration-300 flex items-center justify-center">
+                        <!-- Generación matemática del código QR -->
+                    </div>
+                </div>
+
+                <!-- Información del Titular e Identificador del Comercio -->
+                <div class="text-center mt-5 w-full">
+                    <h3 class="font-extrabold text-xl text-gray-900 tracking-tight" id="posterName">Jeison Sanchez</h3>
+                    <p class="text-sm text-gray-500 font-semibold mt-0.5">
+                        Llave • <span class="text-gray-900" id="posterKey">317 853 9015</span>
+                    </p>
+                </div>
+
+                <!-- Bloque Dinámico del Monto de Pago -->
+                <div id="montoBadgeBlock" class="w-full bg-emerald-50 border-2 border-emerald-500/30 rounded-2xl p-3 mt-4 text-center hidden">
+                    <p class="text-[10px] text-emerald-800 font-extrabold uppercase tracking-wider">Valor exacto a pagar</p>
+                    <p class="text-3xl font-teko font-bold text-emerald-700 tracking-wide leading-none mt-1" id="posterAmount">
+                        $0
+                    </p>
+                </div>
+
+                <!-- Sello Antifraude visible -->
+                <div class="mt-4 pt-3 border-t border-gray-100 w-full flex items-center justify-center gap-1.5 text-[10px] text-gray-400 font-bold uppercase tracking-wider">
+                    <i class="fa-solid fa-lock text-emerald-600"></i>
+                    <span>Sánchez Sport Bar • Pago Verificado en Caja</span>
+                </div>
+            </div>
+
+        </section>
     </main>
 
-    <!-- Librería qrcode.js -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- MODAL PARA CARGAR LOS QRS OFICIALES ACTUALIZADOS DE NEQUI / BRE-B Y DAVIPLATA -->
+    <div id="configModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-sportCard border border-gray-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b border-gray-800 pb-4 mb-5">
+                <div>
+                    <h3 class="font-teko text-2xl text-amber-500 uppercase tracking-wide leading-none">Vincular QRs Oficiales Actualizados</h3>
+                    <p class="text-xs text-gray-400 mt-1">Extrae la firma criptográfica real de tu banco (100% privado en tu navegador)</p>
+                </div>
+                <button onclick="closeConfigModal()" class="text-gray-400 hover:text-white p-2 text-lg">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
 
+            <!-- Paso 1: QR Nequi / Bre-B -->
+            <div class="bg-sportDark rounded-2xl p-4 border border-gray-800 mb-4">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="text-xs font-bold text-amber-400 uppercase tracking-wider">1. Archivo QR de Nequi (317 853 9015)</span>
+                    <span id="statusNequiSaved" class="text-[10px] font-bold px-2 py-0.5 rounded bg-gray-800 text-gray-400">Pendiente</span>
+                </div>
+                <input 
+                    type="file" 
+                    accept="image/*,application/pdf" 
+                    onchange="handleQRFileUpload(event, 'nequi')"
+                    class="block w-full text-xs text-gray-400 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-amber-500 file:text-black hover:file:bg-amber-400 cursor-pointer mb-2.5"
+                >
+                <div class="relative">
+                    <textarea 
+                        id="rawNequiInput" 
+                        rows="2" 
+                        placeholder="O pega aquí la cadena 000201... extraída de tu QR Nequi/Bre-B"
+                        class="w-full bg-sportCard border border-gray-800 rounded-xl p-2.5 pr-16 text-[10px] font-mono text-gray-300 focus:outline-none focus:border-amber-500"
+                    ></textarea>
+                    <button onclick="copyRawPayload('rawNequiInput')" class="absolute right-2 top-2 bg-gray-800 hover:bg-gray-700 text-gray-300 text-[10px] font-bold px-2 py-1 rounded-lg">
+                        Copiar
+                    </button>
+                </div>
+            </div>
+
+            <!-- Paso 2: QR Daviplata -->
+            <div class="bg-sportDark rounded-2xl p-4 border border-gray-800 mb-5">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="text-xs font-bold text-red-400 uppercase tracking-wider">2. PDF o Imagen QR Daviplata (@PLATA3178539015)</span>
+                    <span id="statusDaviplataSaved" class="text-[10px] font-bold px-2 py-0.5 rounded bg-gray-800 text-gray-400">Pendiente</span>
+                </div>
+                <input 
+                    type="file" 
+                    accept="image/*,application/pdf" 
+                    onchange="handleQRFileUpload(event, 'daviplata')"
+                    class="block w-full text-xs text-gray-400 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-red-500 file:text-white hover:file:bg-red-400 cursor-pointer mb-2.5"
+                >
+                <div class="relative">
+                    <textarea 
+                        id="rawDaviplataInput" 
+                        rows="2" 
+                        placeholder="O pega aquí la cadena extraída de tu QR Daviplata"
+                        class="w-full bg-sportCard border border-gray-800 rounded-xl p-2.5 pr-16 text-[10px] font-mono text-gray-300 focus:outline-none focus:border-red-500"
+                    ></textarea>
+                    <button onclick="copyRawPayload('rawDaviplataInput')" class="absolute right-2 top-2 bg-gray-800 hover:bg-gray-700 text-gray-300 text-[10px] font-bold px-2 py-1 rounded-lg">
+                        Copiar
+                    </button>
+                </div>
+            </div>
+
+            <div id="uploadFeedback" class="text-xs font-semibold mb-4 hidden p-3 rounded-xl"></div>
+
+            <div class="flex flex-col gap-2.5">
+                <div class="flex gap-3">
+                    <button 
+                        onclick="saveManualPayloads()" 
+                        class="flex-1 bg-amber-500 hover:bg-amber-400 text-black font-extrabold uppercase text-xs tracking-wider py-3.5 rounded-xl transition-all"
+                    >
+                        Guardar y Activar QRs
+                    </button>
+                    <button 
+                        onclick="closeConfigModal()" 
+                        class="bg-gray-800 hover:bg-gray-700 text-gray-300 font-bold uppercase text-xs px-5 py-3.5 rounded-xl transition-all"
+                    >
+                        Cerrar
+                    </button>
+                </div>
+                <button 
+                    onclick="exportPermanentHTML()" 
+                    class="w-full bg-emerald-500/15 hover:bg-emerald-500 hover:text-black text-emerald-400 border border-emerald-500/40 font-extrabold uppercase text-[11px] tracking-wider py-3 rounded-xl transition-all flex items-center justify-center gap-2"
+                >
+                    <i class="fa-solid fa-download"></i>
+                    Descargar HTML Definitivo con mis 2 QRs Ya Incrustados
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER INFORMAL -->
+    <footer class="text-center py-4 text-[10px] text-gray-600 tracking-widest uppercase">
+        Sánchez Sport Bar © 2026 • Bogota, Colombia
+    </footer>
+
+    <!-- LÓGICA DE PROGRAMACIÓN EMVCo, LECTURA DE QR OFICIAL & CRC16 -->
     <script>
-        const inputMonto = document.getElementById('monto');
-        const contenedorMonto = document.getElementById('monto-container');
-        const botonesRapidos = document.getElementById('botones-rapidos');
-        const labelMonto = document.getElementById('monto-label');
-        const btnGenerar = document.getElementById('btn-generar');
-        const qrContainer = document.getElementById('qr-container');
-        const qrPlaceholder = document.getElementById('qr-placeholder');
-        const qrImagenFija = document.getElementById('qr-imagen-fija');
-        const qrStatus = document.getElementById('qr-status');
-        const qrAvisoDaviplata = document.getElementById('qr-aviso-daviplata');
-        
-        const tabNequi = document.getElementById('tab-nequi');
-        const tabDaviplata = document.getElementById('tab-daviplata');
-        
-        // Nuevos elementos del selector fijo
-        const selectorLlaveEstatica = document.getElementById('selector-llave-estatica');
-        const subLlaveDaviplata = document.getElementById('sub-llave-daviplata');
-        const subLlaveNequi = document.getElementById('sub-llave-nequi');
-        
-        let bancoActual = 'nequi';
+        // Configurar worker de PDF.js para leer PDFs oficiales de Daviplata
+        if (window.pdfjsLib) {
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
 
-        function seleccionarBanco(banco) {
-            bancoActual = banco;
-            
-            tabNequi.className = "flex-1 text-gray-400 hover:text-white rounded-lg py-3 text-sm font-bold transition-all";
-            tabDaviplata.className = "flex-1 text-gray-400 hover:text-white rounded-lg py-3 text-sm font-bold transition-all";
+        // Tramas EMVCo oficiales de Sánchez Sport Bar incrustadas permanentemente (Redeban / Bre-B)
+        const EMBEDDED_OFFICIAL_PAYLOADS = {
+            nequi: "00020101021126320014CO.COM.RBM.LLA0210317853901549250014CO.COM.RBM.RED0103RBM50290013CO.COM.RBM.CU01080000000051220013CO.COM.RBM.CA010105204000053031705802CO59010600106101062290712CC1024559152080200110363180270016CO.COM.RBM.CANAL0103APP81250015CO.COM.RBM.CIVA01020282260014CO.COM.RBM.IVA01040.0083270015CO.COM.RBM.BASE01040.0084250015CO.COM.RBM.CINC01020285260014CO.COM.RBM.INC01040.0090430016CO.COM.RBM.TRXID0119000000Yw3nanak17R6G91460014CO.COM.RBM.SEC0124WLQQjAjgKOW34promMzEuVdh63047FB4",
+            daviplata: "00020101021126380014CO.COM.RBM.LLA0416@plata317853901549250014CO.COM.RBM.RED0103RBM50310013CO.COM.RBM.CU0110000000000051220013CO.COM.RBM.CA010105204000053031705802CO59010600106101062270710CC3D118830080200110363180270016CO.COM.RBM.CANAL0103APP81250015CO.COM.RBM.CIVA01020282260014CO.COM.RBM.IVA01040.0083270015CO.COM.RBM.BASE01040.0084250015CO.COM.RBM.CINC01020285260014CO.COM.RBM.INC01040.0090430016CO.COM.RBM.TRXID0119000000BTDWwzSAEASWV91460014CO.COM.RBM.SEC0124vh2CsdMPG/zmK3Wtj61zShAr63041353"
+        };
 
-            if (banco === 'nequi') {
-                tabNequi.className = "flex-1 bg-yellow-500 text-gray-900 rounded-lg py-3 text-sm font-bold shadow-md transition-all";
-                btnGenerar.className = "w-full bg-yellow-500 hover:bg-yellow-400 text-gray-900 font-extrabold text-xl py-4 rounded-2xl uppercase tracking-wider transition-all transform hover:-translate-y-1 shadow-[0_0_15px_rgba(234,179,8,0.4)] active:translate-y-0 flex items-center justify-center gap-2";
-                btnGenerar.innerHTML = '<i class="fa-solid fa-qrcode"></i> Generar QR Bre-B';
-                
-                contenedorMonto.style.display = 'block';
-                setTimeout(() => contenedorMonto.style.opacity = '1', 10);
-                inputMonto.disabled = false;
-                botonesRapidos.style.display = 'grid';
-                labelMonto.innerText = "MONTO A COBRAR (COP)";
-                btnGenerar.style.display = 'flex';
-                selectorLlaveEstatica.style.display = 'none';
-                
-                qrAvisoDaviplata.classList.add('hidden');
-                qrStatus.innerHTML = '<i class="fa-solid fa-circle-check"></i> Escanea (Monto Incluido)';
-                qrStatus.className = "mt-4 text-yellow-500 text-sm font-bold opacity-0 transition-opacity flex items-center gap-2 text-center";
-                
-                qrImagenFija.classList.add('hidden');
-                qrContainer.classList.remove('hidden');
-                qrContainer.innerHTML = "";
-                qrPlaceholder.style.display = 'block';
-                
-            } else if (banco === 'daviplata') {
-                tabDaviplata.className = "flex-1 bg-red-600 text-white rounded-lg py-3 text-sm font-bold shadow-md transition-all";
-                btnGenerar.style.display = 'none';
-                
-                contenedorMonto.style.opacity = '0';
-                setTimeout(() => contenedorMonto.style.display = 'none', 300);
-                inputMonto.disabled = true;
-                
-                selectorLlaveEstatica.style.display = 'block';
-                
-                qrAvisoDaviplata.classList.remove('hidden');
-                
-                qrPlaceholder.style.display = 'none';
-                qrContainer.classList.add('hidden');
-                qrImagenFija.classList.remove('hidden');
-                
-                cambiarLlaveEstatica('daviplata');
+        // Recortes opcionales en memoria local (las tramas EMVCo superiores renderizan el QR vectorial exacto sin inflar el archivo en GitHub)
+        const EMBEDDED_OFFICIAL_IMAGES = {
+            nequi: "",
+            daviplata: ""
+        };
+
+        // Configuración guardada por billetera ('tag54' inyecta monto en el QR; 'static_only' deja el QR intacto)
+        const EMBEDDED_AMOUNT_MODES = {
+            nequi: "tag54",
+            daviplata: "tag54"
+        };
+
+        // Modo de destinatario Tag 59 ('llave' reemplaza el "0" por la llave Bre-B; 'alphanum' usa nombre+celular sin @; 'original' no toca Tag 59)
+        const EMBEDDED_TAG59_MODES = {
+            nequi: "llave",
+            daviplata: "llave"
+        };
+
+        // Metadatos reales verificados de las cuentas de Sánchez Sport Bar
+        const WALLET_PROFILES = {
+            nequi: {
+                ownerName: "Jeison Sanchez",
+                brebKey: "317 853 9015",
+                rawKey: "3178539015",
+                emvTag59Key: "JEISON SANCHEZ 3178539015",
+                emvTag59Alpha: "JEISON SANCHEZ 3178539015"
+            },
+            daviplata: {
+                ownerName: "JEISON FABIAN SANCHEZ SUAREZ",
+                brebKey: "@PLATA3178539015",
+                rawKey: "@PLATA3178539015",
+                emvTag59Key: "@PLATA3178539015",
+                emvTag59Alpha: "JEISON SANCHEZ 3178539015"
             }
-        }
+        };
 
-        function cambiarLlaveEstatica(destino) {
-            if (destino === 'daviplata') {
-                subLlaveDaviplata.className = "flex-1 bg-red-600 text-white rounded-xl py-3 text-xs sm:text-sm font-bold shadow-md transition-all";
-                subLlaveNequi.className = "flex-1 text-gray-400 hover:text-white rounded-xl py-3 text-xs sm:text-sm font-bold transition-all";
-                
-                // Carga directa de la imagen JPG
-                qrImagenFija.src = "llave_daviplata.jpg"; 
-                
-                qrStatus.innerHTML = '<i class="fa-solid fa-shield-halved"></i> QR Fijo hacia DaviPlata';
-                qrStatus.className = "mt-4 text-red-500 text-sm font-bold opacity-100 transition-opacity flex items-center gap-2 text-center";
-            } else {
-                subLlaveNequi.className = "flex-1 bg-purple-600 text-white rounded-xl py-3 text-xs sm:text-sm font-bold shadow-md transition-all";
-                subLlaveDaviplata.className = "flex-1 text-gray-400 hover:text-white rounded-xl py-3 text-xs sm:text-sm font-bold transition-all";
-                
-                // Carga directa de la imagen JPG
-                qrImagenFija.src = "llave_nequi.jpg"; 
-                
-                qrStatus.innerHTML = '<i class="fa-solid fa-shield-halved"></i> QR Fijo hacia Nequi';
-                qrStatus.className = "mt-4 text-purple-500 text-sm font-bold opacity-100 transition-opacity flex items-center gap-2 text-center";
+        // Estado global de la terminal
+        let currentAmount = 0;
+        let selectedWallet = 'nequi'; // 'nequi' | 'daviplata'
+        let qrGeneratorInstance = null;
+
+        // Claves de almacenamiento local en el navegador
+        const STORAGE_KEYS = {
+            nequi: 'sanchez_official_qr_nequi_v2',
+            daviplata: 'sanchez_official_qr_daviplata_v2'
+        };
+
+        const STORAGE_IMG_KEYS = {
+            nequi: 'sanchez_official_qr_img_nequi_v2',
+            daviplata: 'sanchez_official_qr_img_daviplata_v2'
+        };
+
+        const STORAGE_MODE_KEY = 'sanchez_amount_modes_v1';
+        const STORAGE_TAG59_MODE_KEY = 'sanchez_tag59_modes_v1';
+
+        let walletPayloads = {
+            nequi: '',
+            daviplata: ''
+        };
+
+        let walletImages = {
+            nequi: '',
+            daviplata: ''
+        };
+
+        let amountModeByWallet = {
+            nequi: EMBEDDED_AMOUNT_MODES.nequi || 'tag54',
+            daviplata: EMBEDDED_AMOUNT_MODES.daviplata || 'tag54'
+        };
+
+        let tag59ModeByWallet = {
+            nequi: EMBEDDED_TAG59_MODES.nequi || 'llave',
+            daviplata: EMBEDDED_TAG59_MODES.daviplata || 'llave'
+        };
+
+        // Inicializar aplicación cargando tramas y recortes oficiales guardados
+        window.onload = function() {
+            try {
+                walletPayloads.nequi = EMBEDDED_OFFICIAL_PAYLOADS.nequi || localStorage.getItem(STORAGE_KEYS.nequi) || localStorage.getItem('sanchez_official_qr_nequi_v1') || '';
+                walletPayloads.daviplata = EMBEDDED_OFFICIAL_PAYLOADS.daviplata || localStorage.getItem(STORAGE_KEYS.daviplata) || localStorage.getItem('sanchez_official_qr_daviplata_v1') || '';
+                walletImages.nequi = EMBEDDED_OFFICIAL_IMAGES.nequi || localStorage.getItem(STORAGE_IMG_KEYS.nequi) || '';
+                walletImages.daviplata = EMBEDDED_OFFICIAL_IMAGES.daviplata || localStorage.getItem(STORAGE_IMG_KEYS.daviplata) || '';
+
+                const savedModes = localStorage.getItem(STORAGE_MODE_KEY);
+                if (savedModes) {
+                    const parsedModes = JSON.parse(savedModes);
+                    if (parsedModes.nequi) amountModeByWallet.nequi = parsedModes.nequi;
+                    if (parsedModes.daviplata) amountModeByWallet.daviplata = parsedModes.daviplata;
+                }
+
+                const savedTag59Modes = localStorage.getItem(STORAGE_TAG59_MODE_KEY);
+                if (savedTag59Modes) {
+                    const parsedT59 = JSON.parse(savedTag59Modes);
+                    if (parsedT59.nequi) tag59ModeByWallet.nequi = parsedT59.nequi;
+                    if (parsedT59.daviplata) tag59ModeByWallet.daviplata = parsedT59.daviplata;
+                }
+            } catch (e) {
+                walletPayloads.nequi = EMBEDDED_OFFICIAL_PAYLOADS.nequi || '';
+                walletPayloads.daviplata = EMBEDDED_OFFICIAL_PAYLOADS.daviplata || '';
+                walletImages.nequi = EMBEDDED_OFFICIAL_IMAGES.nequi || '';
+                walletImages.daviplata = EMBEDDED_OFFICIAL_IMAGES.daviplata || '';
             }
+            syncModalInputs();
+            updateAmountModeButtons();
+            updateTag59ModeButtons();
+            generateEMVCoQR(0);
+        };
+
+        /**
+         * Verifica si el Tag 59 traído del QR bancario es un nombre real o un comodín vacío como "0" (caso PDF Daviplata)
+         */
+        function isValidMerchantName(val) {
+            if (!val || typeof val !== 'string') return false;
+            const clean = val.trim();
+            if (clean.length < 3) return false;
+            if (/^0+$/.test(clean)) return false;
+            if (['NA', 'N/A', 'NULL', 'NONE', 'SIN NOMBRE'].includes(clean.toUpperCase())) return false;
+            return true;
         }
 
-        function setMonto(cantidad) {
-            inputMonto.value = cantidad;
+        /**
+         * Devuelve el valor EMVCo seguro (ASCII puro, máximo 25 caracteres según norma EMVCo Tag 59)
+         */
+        function resolveTag59Value(originalVal, walletKey, tag59Mode) {
+            if (tag59Mode === 'original') {
+                return originalVal;
+            }
+            const profile = WALLET_PROFILES[walletKey] || WALLET_PROFILES.nequi;
+            if (tag59Mode === 'alphanum') {
+                return profile.emvTag59Alpha.substring(0, 25);
+            }
+            // Modo 'llave': si el QR original traía "0" o nombre vacío, inyecta la llave Bre-B exacta (@PLATA3178539015);
+            // en Daviplata prioriza mostrar la llave @PLATA3178539015 en vez de "0"
+            if (!isValidMerchantName(originalVal) || walletKey === 'daviplata') {
+                return profile.emvTag59Key.substring(0, 25);
+            }
+            return originalVal;
         }
 
-        function calcularCRC16(str) {
+        /**
+         * Algoritmo CRC-16 CCITT (Polinomio 0x1021, Inicial 0xFFFF) compatible con UTF-8 y ASCII EMVCo
+         */
+        function calculateCRC16CCITT(str, useUtf8Bytes = true) {
             let crc = 0xFFFF;
-            for (let i = 0; i < str.length; i++) {
-                crc ^= (str.charCodeAt(i) << 8);
-                for (let j = 0; j < 8; j++) {
-                    if ((crc & 0x8000) > 0) {
+            const bytes = (useUtf8Bytes && typeof TextEncoder !== 'undefined')
+                ? new TextEncoder().encode(str)
+                : Array.from(str).map(ch => ch.charCodeAt(0) & 0xFF);
+
+            for (let i = 0; i < bytes.length; i++) {
+                crc ^= (bytes[i] << 8);
+                for (let bit = 0; bit < 8; bit++) {
+                    if (crc & 0x8000) {
                         crc = ((crc << 1) ^ 0x1021) & 0xFFFF;
                     } else {
                         crc = (crc << 1) & 0xFFFF;
@@ -242,66 +632,747 @@
             return crc.toString(16).toUpperCase().padStart(4, '0');
         }
 
-        function construirCadenaEMVCo(banco, montoNumerico) {
-            let payload = "000201";
+        /**
+         * Inyecta el monto exacto en pesos (Tag 54) y corrige el destinatario Tag 59 ("0" -> Llave Bre-B)
+         * CONSERVANDO Tag 01 = "11" (Estático) para no disparar vencimiento dinámico en Bre-B / Redeban
+         */
+        function injectAmountIntoStaticEMVCo(rawStr, amount, walletKey = selectedWallet) {
+            const cleanAmount = Math.round(Number(amount) || 0);
+            if (!rawStr) return null;
 
-            if (banco === 'nequi') {
-                payload += "010212"; 
-                payload += "26320014co.com.rbm.lla02103178539015"; 
-                payload += "52045813"; 
-                payload += "5303170"; 
+            const tags = parseEMVCoTLV(rawStr);
+            if (!tags || tags.length === 0) return null;
 
-                if (montoNumerico > 0) {
-                    const montoStr = montoNumerico.toString();
-                    const longitudStr = montoStr.length.toString().padStart(2, '0');
-                    payload += "54" + longitudStr + montoStr;
+            const activeAmountMode = amountModeByWallet[walletKey] || 'tag54';
+            const activeTag59Mode = tag59ModeByWallet[walletKey] || 'llave';
+            const shouldInjectAmount = (cleanAmount > 0 && activeAmountMode === 'tag54');
+
+            const origTag59 = tags.find(t => t.id === '59');
+            const origTag59Val = origTag59 ? origTag59.val : '';
+            const desiredTag59Val = resolveTag59Value(origTag59Val, walletKey, activeTag59Mode);
+            const shouldReplaceTag59 = (activeTag59Mode !== 'original' && desiredTag59Val && desiredTag59Val !== origTag59Val);
+
+            // Si no hay monto por inyectar ni Tag 59 por corregir, retornar null para usar el bitmap original intacto
+            if (!shouldInjectAmount && !shouldReplaceTag59) {
+                return null;
+            }
+
+            // Detectar modo exacto de CRC usado por la entidad emisora en el QR original
+            let preferUtf8 = true;
+            if (rawStr.length > 8) {
+                const origBody = rawStr.substring(0, rawStr.length - 4);
+                const origCRC = rawStr.substring(rawStr.length - 4).toUpperCase();
+                if (calculateCRC16CCITT(origBody, true) !== origCRC && calculateCRC16CCITT(origBody, false) === origCRC) {
+                    preferUtf8 = false;
+                }
+            }
+
+            // Excluir Tag 63 (CRC siempre se recalcula al final) y Tag 54 previo si vamos a inyectar nuevo monto
+            const baseTags = tags.filter(t => t.id !== '63' && (!shouldInjectAmount || t.id !== '54'));
+            const hasTag53 = baseTags.some(t => t.id === '53');
+
+            const amtVal = String(cleanAmount);
+            const tag54Obj = { id: '54', len: amtVal.length, val: amtVal };
+            const tag53Obj = { id: '53', len: 3, val: '170' };
+
+            const rebuilt = [];
+            let inserted54 = !shouldInjectAmount;
+
+            for (let i = 0; i < baseTags.length; i++) {
+                const t = baseTags[i];
+                const numId = parseInt(t.id, 10);
+
+                // Si no existía Tag 53 y alcanzamos Tag 58 (Country Code) o superior, insertar 53 y 54 antes
+                if (!inserted54 && !hasTag53 && !isNaN(numId) && numId > 54) {
+                    rebuilt.push(tag53Obj);
+                    rebuilt.push(tag54Obj);
+                    inserted54 = true;
                 }
 
-                payload += "5802CO";
-                payload += "5914Jeison Sanchez";
-                payload += "6006Bogota";
-                
-                payload += "6304";
-                const crc16Hex = calcularCRC16(payload);
-                return payload + crc16Hex;
+                // Si es Tag 59 y venía en "0" (o modo llave activo), reemplazar por la llave/nombre válido <= 25 chars
+                if (t.id === '59' && shouldReplaceTag59) {
+                    rebuilt.push({ id: '59', len: desiredTag59Val.length, val: desiredTag59Val });
+                } else {
+                    // IMPORTANTE: Mantener Tag 01 exactamente como viene en el QR oficial ("11")
+                    rebuilt.push(t);
+                }
+
+                if (!inserted54 && t.id === '53') {
+                    rebuilt.push(tag54Obj);
+                    inserted54 = true;
+                }
             }
+
+            if (!inserted54) {
+                if (!hasTag53) rebuilt.push(tag53Obj);
+                rebuilt.push(tag54Obj);
+            }
+
+            let payloadForCRC = '';
+            for (let i = 0; i < rebuilt.length; i++) {
+                const item = rebuilt[i];
+                const lenFormatted = String(item.val.length).padStart(2, '0');
+                payloadForCRC += item.id + lenFormatted + item.val;
+            }
+            payloadForCRC += '6304';
+
+            const finalCRC = calculateCRC16CCITT(payloadForCRC, preferUtf8);
+            return payloadForCRC + finalCRC;
         }
 
-        function generarQR() {
-            if (bancoActual === 'daviplata') return; 
+        /**
+         * Renderizador QR de alta nitidez (soporta tramas Bre-B > 500 caracteres sin desbordamiento ni bordes borrosos)
+         */
+        function renderCrispQRCanvas(container, payloadText, displaySize) {
+            if (typeof window.qrcode === 'function') {
+                const qr = window.qrcode(0, 'L');
+                qr.addData(payloadText);
+                qr.make();
 
-            const rawMonto = inputMonto.value;
-            const montoNumerico = Math.floor(Math.abs(Number(rawMonto)));
+                const modules = qr.getModuleCount();
+                const quietZone = 2;
+                const totalModules = modules + quietZone * 2;
+                const scale = Math.max(4, Math.floor(520 / totalModules));
+                const pxSize = totalModules * scale;
 
-            if (bancoActual === 'nequi' && montoNumerico <= 0) {
-                alert("Ingresa un monto válido para generar el código de Nequi.");
+                const canvas = document.createElement('canvas');
+                canvas.width = pxSize;
+                canvas.height = pxSize;
+                canvas.style.width = displaySize + 'px';
+                canvas.style.height = displaySize + 'px';
+                canvas.style.imageRendering = 'pixelated';
+
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, pxSize, pxSize);
+                ctx.fillStyle = '#000000';
+
+                for (let r = 0; r < modules; r++) {
+                    for (let c = 0; c < modules; c++) {
+                        if (qr.isDark(r, c)) {
+                            ctx.fillRect((c + quietZone) * scale, (r + quietZone) * scale, scale, scale);
+                        }
+                    }
+                }
+                container.appendChild(canvas);
                 return;
             }
 
-            const emvcoString = construirCadenaEMVCo(bancoActual, montoNumerico);
-            
-            qrPlaceholder.style.display = 'none';
-            qrContainer.innerHTML = ""; 
-
-            new QRCode(qrContainer, {
-                text: emvcoString,
-                width: 230,
-                height: 230,
-                colorDark : "#000000",
-                colorLight : "#ffffff",
-                correctLevel : QRCode.CorrectLevel.M 
+            qrGeneratorInstance = new QRCode(container, {
+                text: payloadText,
+                width: displaySize,
+                height: displaySize,
+                colorDark: '#000000',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.L
             });
-
-            qrStatus.classList.remove('opacity-0');
-            qrStatus.classList.add('opacity-100');
         }
 
-        btnGenerar.addEventListener('click', generarQR);
-        inputMonto.addEventListener('keypress', function (e) {
-            if (e.key === 'Enter') generarQR();
-        });
-        
-        seleccionarBanco('nequi');
+        /**
+         * Cambia el modo de inyección de monto para la billetera seleccionada (se guarda por separado para Nequi y Daviplata)
+         */
+        function setWalletAmountMode(mode) {
+            amountModeByWallet[selectedWallet] = mode;
+            try {
+                localStorage.setItem(STORAGE_MODE_KEY, JSON.stringify(amountModeByWallet));
+            } catch (e) {}
+            updateAmountModeButtons();
+            generateEMVCoQR(currentAmount);
+        }
+
+        function updateAmountModeButtons() {
+            const mode = amountModeByWallet[selectedWallet] || 'tag54';
+            const btn54 = document.getElementById('btnModeTag54');
+            const btnStatic = document.getElementById('btnModeStatic');
+            if (!btn54 || !btnStatic) return;
+
+            if (mode === 'tag54') {
+                btn54.className = 'py-2 px-2.5 rounded-xl text-[10px] font-extrabold uppercase tracking-wider border transition-all bg-emerald-500 text-black border-emerald-500 shadow';
+                btnStatic.className = 'py-2 px-2.5 rounded-xl text-[10px] font-bold uppercase tracking-wider border transition-all bg-sportCard text-gray-400 border-gray-800 hover:text-white';
+            } else {
+                btnStatic.className = 'py-2 px-2.5 rounded-xl text-[10px] font-extrabold uppercase tracking-wider border transition-all bg-amber-500 text-black border-amber-500 shadow';
+                btn54.className = 'py-2 px-2.5 rounded-xl text-[10px] font-bold uppercase tracking-wider border transition-all bg-sportCard text-gray-400 border-gray-800 hover:text-white';
+            }
+        }
+
+        function setWalletTag59Mode(mode) {
+            tag59ModeByWallet[selectedWallet] = mode;
+            try {
+                localStorage.setItem(STORAGE_TAG59_MODE_KEY, JSON.stringify(tag59ModeByWallet));
+            } catch (e) {}
+            updateTag59ModeButtons();
+            generateEMVCoQR(currentAmount);
+        }
+
+        function updateTag59ModeButtons() {
+            const mode = tag59ModeByWallet[selectedWallet] || 'llave';
+            const btnKey = document.getElementById('btnTag59Key');
+            const btnAlpha = document.getElementById('btnTag59Alpha');
+            const btnOrig = document.getElementById('btnTag59Orig');
+            if (!btnKey || !btnAlpha || !btnOrig) return;
+
+            const activeCls = 'py-1.5 px-2 rounded-lg text-[9px] font-extrabold uppercase tracking-wider border transition-all bg-emerald-500 text-black border-emerald-500 shadow';
+            const idleCls = 'py-1.5 px-2 rounded-lg text-[9px] font-bold uppercase tracking-wider border transition-all bg-sportCard text-gray-400 border-gray-800 hover:text-white';
+
+            btnKey.className = (mode === 'llave') ? activeCls : idleCls;
+            btnAlpha.className = (mode === 'alphanum') ? activeCls : idleCls;
+            btnOrig.className = (mode === 'original') ? activeCls : idleCls;
+        }
+
+        /**
+         * Analiza una cadena EMVCo TLV de primer nivel para diagnosticar vigencia (Tag 01, Tag 63, Tag 90, Tag 91)
+         */
+        function parseEMVCoTLV(rawStr) {
+            if (!rawStr || typeof rawStr !== 'string' || !rawStr.startsWith('000201')) {
+                return null;
+            }
+            const tags = [];
+            let idx = 0;
+            while (idx < rawStr.length) {
+                if (idx + 4 > rawStr.length) return null;
+                const id = rawStr.substring(idx, idx + 2);
+                const lenStr = rawStr.substring(idx + 2, idx + 4);
+                const len = parseInt(lenStr, 10);
+                if (isNaN(len) || len < 0 || idx + 4 + len > rawStr.length) {
+                    return null;
+                }
+                const val = rawStr.substring(idx + 4, idx + 4 + len);
+                tags.push({ id, len, val });
+                idx += 4 + len;
+            }
+            return tags;
+        }
+
+        /**
+         * Verifica la vigencia de la trama EMVCo (Tag 01 estático vs temporal y presencia de firma Tag 91)
+         */
+        function analyzeQRVigencia(rawStr) {
+            if (!rawStr || typeof rawStr !== 'string') {
+                return { status: 'empty', poi: '', hasSec: false };
+            }
+            const tags = parseEMVCoTLV(rawStr);
+            if (!tags) {
+                return {
+                    status: 'non_tlv',
+                    poi: '',
+                    hasSec: rawStr.includes('CO.COM.ACH.SEC')
+                };
+            }
+            const tag01 = tags.find(t => t.id === '01');
+            const poi = tag01 ? tag01.val : '11';
+            const tag91 = tags.find(t => t.id === '91');
+            const hasSec = Boolean(tag91) || rawStr.includes('CO.COM.ACH.SEC');
+
+            if (poi === '12') {
+                return { status: 'dynamic_expiring', poi, hasSec };
+            }
+            return { status: 'static_valid', poi, hasSec };
+        }
+
+        /**
+         * Renderiza el QR oficial:
+         * - Si monto == 0 (o modo "QR Fijo"): muestra el QR original intacto píxel a píxel.
+         * - Si monto > 0 y modo "Precargar Monto (Tag 54)": inyecta Tag 54 manteniendo Tag 01=11 y recalcula CRC-16.
+         */
+        function generateEMVCoQR(amount) {
+            const qrContainer = document.getElementById('qrcode');
+            if (!qrContainer) return;
+
+            const officialBase = (walletPayloads[selectedWallet] || '').trim();
+            const officialImg = (walletImages[selectedWallet] || '').trim();
+            const activeMode = amountModeByWallet[selectedWallet] || 'tag54';
+            const cleanAmount = Math.round(Number(amount) || 0);
+
+            qrContainer.innerHTML = '';
+            qrContainer.classList.remove('animate-qr-update');
+
+            // NUNCA mostrar un QR sintético sin firma bancaria
+            if (!officialBase && !officialImg) {
+                const walletLabel = selectedWallet === 'nequi' ? 'Bre-B / Nequi' : 'Daviplata';
+                qrContainer.innerHTML = `
+                    <button onclick="openConfigModal()" class="w-[216px] h-[216px] rounded-2xl border-2 border-dashed border-amber-500/60 bg-amber-50 hover:bg-amber-100/80 text-gray-800 p-4 flex flex-col items-center justify-center text-center gap-2 transition-all cursor-pointer">
+                        <div class="w-11 h-11 rounded-full bg-amber-500 text-black flex items-center justify-center text-lg shadow">
+                            <i class="fa-solid fa-file-arrow-up"></i>
+                        </div>
+                        <span class="text-xs font-extrabold text-gray-900 leading-tight">Cargar QR Oficial de ${walletLabel}</span>
+                        <span class="text-[10px] text-gray-600 leading-snug">Toca aquí para subir tu imagen o PDF del banco (evita códigos no vigentes)</span>
+                    </button>
+                `;
+                updatePosterUI(cleanAmount);
+                updateStatusIndicators(false);
+                return;
+            }
+
+            let injectedSuccessfully = false;
+
+            // Si hay monto > 0 (Tag 54) o corrección activa del destinatario Tag 59 ("0" -> Llave), regenerar QR EMVCo nítido
+            if (officialBase && activeMode === 'tag54') {
+                const modifiedPayload = injectAmountIntoStaticEMVCo(officialBase, cleanAmount, selectedWallet);
+                if (modifiedPayload) {
+                    try {
+                        renderCrispQRCanvas(qrContainer, modifiedPayload, 220);
+                        injectedSuccessfully = (cleanAmount > 0);
+                    } catch (err) {
+                        console.error('Error al renderizar QR EMVCo modificado:', err);
+                    }
+                }
+            }
+
+            // Si no se generó un canvas modificado (ej. Monto Libre sin cambios o modo QR Fijo): mostrar el QR oficial intacto
+            if (qrContainer.children.length === 0) {
+                if (officialImg) {
+                    const imgEl = document.createElement('img');
+                    imgEl.src = officialImg;
+                    imgEl.alt = 'Código QR Oficial Bancario';
+                    imgEl.className = 'w-[220px] h-[220px] object-contain select-none';
+                    imgEl.style.imageRendering = 'pixelated';
+                    qrContainer.appendChild(imgEl);
+                } else {
+                    try {
+                        renderCrispQRCanvas(qrContainer, officialBase, 220);
+                    } catch (err) {
+                        console.error('Error al renderizar la trama oficial:', err);
+                    }
+                }
+            }
+
+            void qrContainer.offsetWidth;
+            qrContainer.classList.add('animate-qr-update');
+            updatePosterUI(cleanAmount);
+            updateStatusIndicators(injectedSuccessfully);
+        }
+
+        /**
+         * Actualiza titulares, llaves reales (@PLATA3178539015 / 317 853 9015) y el monto visible en caja
+         */
+        function updatePosterUI(amount) {
+            const badgeBlock = document.getElementById('montoBadgeBlock');
+            const posterAmount = document.getElementById('posterAmount');
+            const headerNequi = document.getElementById('posterHeaderNequi');
+            const headerDaviplata = document.getElementById('posterHeaderDaviplata');
+            const posterName = document.getElementById('posterName');
+            const posterKey = document.getElementById('posterKey');
+            const profile = WALLET_PROFILES[selectedWallet];
+
+            if (selectedWallet === 'daviplata') {
+                headerNequi.classList.add('hidden');
+                headerDaviplata.classList.remove('hidden');
+                headerDaviplata.classList.add('flex');
+            } else {
+                headerDaviplata.classList.add('hidden');
+                headerDaviplata.classList.remove('flex');
+                headerNequi.classList.remove('hidden');
+            }
+
+            posterKey.textContent = profile.brebKey;
+
+            const officialBase = walletPayloads[selectedWallet];
+            const parsed = parseEMVCoTLV(officialBase);
+            const tag59 = parsed ? parsed.find(t => t.id === '59') : null;
+            // Ignorar comodines como "0" en Tag 59 para mostrar siempre tu nombre completo real en el cartel
+            posterName.textContent = (tag59 && isValidMerchantName(tag59.val)) ? tag59.val : profile.ownerName;
+
+            if (amount > 0) {
+                posterAmount.textContent = new Intl.NumberFormat('es-CO', {
+                    style: 'currency',
+                    currency: 'COP',
+                    minimumFractionDigits: 0
+                }).format(amount);
+                badgeBlock.classList.remove('hidden');
+            } else {
+                badgeBlock.classList.add('hidden');
+            }
+        }
+
+        /**
+         * Muestra en pantalla el estado real de vigencia y si el monto Tag 54 fue inyectado en el QR
+         */
+        function updateStatusIndicators(injectedTag54 = false) {
+            const officialBase = (walletPayloads[selectedWallet] || '').trim();
+            const officialImg = (walletImages[selectedWallet] || '').trim();
+            const banner = document.getElementById('unconfiguredBanner');
+            const sigBadge = document.getElementById('signatureStatusBadge');
+            const hintText = document.getElementById('modeHintText');
+            const activeMode = amountModeByWallet[selectedWallet] || 'tag54';
+
+            if (!officialBase && !officialImg) {
+                banner.classList.remove('hidden');
+                sigBadge.textContent = 'Falta Vincular QR';
+                sigBadge.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-400';
+                hintText.textContent = 'Sube tu PDF de Daviplata o imagen de Nequi en "Vincular mis QRs Oficiales".';
+                return;
+            }
+
+            banner.classList.add('hidden');
+            const diag = analyzeQRVigencia(officialBase);
+
+            if (injectedTag54 && currentAmount > 0) {
+                sigBadge.textContent = 'Tag 54 Activo ($' + Math.round(currentAmount).toLocaleString('es-CO') + ')';
+                sigBadge.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400';
+                hintText.textContent = diag.hasSec
+                    ? '⚡ Monto inyectado en Tag 54 conservando Tag 01=11 y nuevo CRC-16. Nota: este QR tiene sello Tag 91 (CO.COM.ACH.SEC); si este banco rechaza alterar el monto, toca "QR Fijo (Sin Tag 54)".'
+                    : '✅ Monto precargado en Tag 54 (con Tag 01=11 y CRC-16 recalculado). Escanéalo para verificar el valor automático.';
+            } else if (activeMode === 'static_only' && currentAmount > 0) {
+                sigBadge.textContent = 'Destino Fijo (Sin Tag 54)';
+                sigBadge.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-400';
+                hintText.textContent = '🔒 Mostrando tu QR oficial intacto (precarga destino seguro) y el valor exacto en el cartel para que el banco no invalide la firma Tag 91.';
+            } else if (diag.status === 'dynamic_expiring') {
+                sigBadge.textContent = '⚠️ QR Base Temporal';
+                sigBadge.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-red-500/20 text-red-400';
+                hintText.textContent = '⚠️ Este archivo base tiene Tag 01=12 (temporal). Descarga el QR permanente desde Bre-B -> Mis Llaves -> QR.';
+            } else {
+                sigBadge.textContent = 'Listo • Monto Libre ($0)';
+                sigBadge.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400';
+                hintText.textContent = '✅ QR oficial activo. Ingresa o selecciona un valor ($15k, $35k, etc.) para regenerar el QR con el monto en Tag 54.';
+            }
+        }
+
+        function selectWallet(wallet) {
+            selectedWallet = wallet;
+            const tabNequi = document.getElementById('tabNequi');
+            const tabDaviplata = document.getElementById('tabDaviplata');
+
+            if (wallet === 'nequi') {
+                tabNequi.className = 'py-3 px-4 rounded-xl font-bold text-xs uppercase tracking-wider border transition-all flex items-center justify-center gap-2 bg-amber-500 text-black border-amber-500 shadow-lg';
+                tabDaviplata.className = 'py-3 px-4 rounded-xl font-bold text-xs uppercase tracking-wider border transition-all flex items-center justify-center gap-2 bg-sportDark text-gray-300 border-gray-800 hover:border-red-500/50';
+            } else {
+                tabDaviplata.className = 'py-3 px-4 rounded-xl font-bold text-xs uppercase tracking-wider border transition-all flex items-center justify-center gap-2 bg-[#ED1C27] text-white border-[#ED1C27] shadow-lg';
+                tabNequi.className = 'py-3 px-4 rounded-xl font-bold text-xs uppercase tracking-wider border transition-all flex items-center justify-center gap-2 bg-sportDark text-gray-300 border-gray-800 hover:border-amber-500/50';
+            }
+            updateAmountModeButtons();
+            updateTag59ModeButtons();
+            generateEMVCoQR(currentAmount);
+        }
+
+        /**
+         * Lector universal de archivos QR (Imágenes y PDFs de Daviplata/Nequi):
+         */
+        async function handleQRFileUpload(event, walletTarget) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            const feedback = document.getElementById('uploadFeedback');
+            feedback.classList.remove('hidden');
+            feedback.className = 'text-xs font-semibold mb-4 p-3 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/40';
+            feedback.textContent = '⏳ Analizando archivo oficial y verificando vigencia EMVCo...';
+
+            try {
+                let extraction = null;
+
+                if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+                    if (!window.pdfjsLib) {
+                        throw new Error('Lector PDF aún cargando, intenta de nuevo en 2 segundos.');
+                    }
+                    const arrayBuffer = await file.arrayBuffer();
+                    const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                    const page = await pdf.getPage(1);
+                    const viewport = page.getViewport({ scale: 3.5 });
+                    const pdfCanvas = document.createElement('canvas');
+                    const pdfCtx = pdfCanvas.getContext('2d');
+                    pdfCanvas.width = viewport.width;
+                    pdfCanvas.height = viewport.height;
+                    pdfCtx.fillStyle = '#FFFFFF';
+                    pdfCtx.fillRect(0, 0, pdfCanvas.width, pdfCanvas.height);
+                    await page.render({ canvasContext: pdfCtx, viewport: viewport }).promise;
+                    extraction = extractOfficialQRData(pdfCanvas);
+                } else {
+                    extraction = await new Promise((resolve) => {
+                        const reader = new FileReader();
+                        reader.onload = function(e) {
+                            const img = new Image();
+                            img.onload = function() {
+                                resolve(extractOfficialQRData(img));
+                            };
+                            img.onerror = function() { resolve(null); };
+                            img.src = e.target.result;
+                        };
+                        reader.readAsDataURL(file);
+                    });
+                }
+
+                if (extraction && extraction.text) {
+                    walletPayloads[walletTarget] = extraction.text.trim();
+                    walletImages[walletTarget] = extraction.croppedDataUrl || '';
+                    try {
+                        localStorage.setItem(STORAGE_KEYS[walletTarget], walletPayloads[walletTarget]);
+                        localStorage.setItem(STORAGE_IMG_KEYS[walletTarget], walletImages[walletTarget]);
+                    } catch (err) {}
+
+                    syncModalInputs();
+                    const diag = analyzeQRVigencia(walletPayloads[walletTarget]);
+
+                    if (diag.status === 'dynamic_expiring') {
+                        feedback.className = 'text-xs font-semibold mb-4 p-3 rounded-xl bg-amber-500/20 text-amber-200 border border-amber-500/50';
+                        feedback.textContent = '⚠️ QR leído, pero OJO: este archivo tiene Tag 01=12 (QR Dinámico temporal que vence). Descarga en tu banco el QR desde la opción "Bre-B -> Mis Llaves -> QR" sin monto.';
+                    } else {
+                        feedback.className = 'text-xs font-semibold mb-4 p-3 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+                        feedback.textContent = '✅ ¡QR Estático Permanente de ' + (walletTarget === 'nequi' ? 'Nequi (317 853 9015)' : 'Daviplata (@PLATA3178539015)') + ' verificado y clonado píxel a píxel!';
+                    }
+                    selectWallet(walletTarget);
+                } else {
+                    feedback.className = 'text-xs font-semibold mb-4 p-3 rounded-xl bg-red-500/20 text-red-300 border border-red-500/40';
+                    feedback.textContent = '❌ No se detectó el QR en el archivo. Usa el PDF o imagen original descargada del banco sin recortar.';
+                }
+            } catch (err) {
+                feedback.className = 'text-xs font-semibold mb-4 p-3 rounded-xl bg-red-500/20 text-red-300 border border-red-500/40';
+                feedback.textContent = '❌ Error al procesar el archivo: ' + err.message;
+            }
+        }
+
+        /**
+         * Detecta el QR incluso dentro de marcos rojos (PDF Daviplata), limpia bordes de color
+         * y recorta el código QR original en alta definición con zona blanca pura
+         */
+        function extractOfficialQRData(sourceEl) {
+            const srcW = sourceEl.width;
+            const srcH = sourceEl.height;
+
+            // Lienzo maestro a resolución completa para recortar el QR original sin pérdida
+            const masterCanvas = document.createElement('canvas');
+            masterCanvas.width = srcW;
+            masterCanvas.height = srcH;
+            const masterCtx = masterCanvas.getContext('2d');
+            masterCtx.fillStyle = '#FFFFFF';
+            masterCtx.fillRect(0, 0, srcW, srcH);
+            masterCtx.drawImage(sourceEl, 0, 0, srcW, srcH);
+
+            const attempts = [
+                { sx: 0, sy: 0, sw: srcW, sh: srcH, maxDim: 1400, cleanColors: false },
+                { sx: 0, sy: 0, sw: srcW, sh: srcH, maxDim: 1600, cleanColors: true },
+                // Recorte superior para PDFs oficiales de Daviplata Bre-B (elimina marco rojo cercano)
+                { sx: 0, sy: 0, sw: srcW, sh: srcH * 0.74, maxDim: 1500, cleanColors: true },
+                // Recorte central para capturas verticales de Nequi Bre-B
+                { sx: srcW * 0.08, sy: srcH * 0.18, sw: srcW * 0.84, sh: srcH * 0.62, maxDim: 1400, cleanColors: true }
+            ];
+
+            const workCanvas = document.createElement('canvas');
+            const workCtx = workCanvas.getContext('2d');
+
+            for (const pass of attempts) {
+                const scale = Math.min(1, pass.maxDim / Math.max(pass.sw, pass.sh));
+                const w = Math.max(120, Math.floor(pass.sw * scale));
+                const h = Math.max(120, Math.floor(pass.sh * scale));
+                workCanvas.width = w;
+                workCanvas.height = h;
+                workCtx.fillStyle = '#FFFFFF';
+                workCtx.fillRect(0, 0, w, h);
+                workCtx.drawImage(masterCanvas, pass.sx, pass.sy, pass.sw, pass.sh, 0, 0, w, h);
+
+                const imageData = workCtx.getImageData(0, 0, w, h);
+                if (pass.cleanColors) {
+                    const d = imageData.data;
+                    for (let i = 0; i < d.length; i += 4) {
+                        const r = d[i], g = d[i + 1], b = d[i + 2];
+                        // Eliminar bordes rojos/coloreados (como el recuadro rojo del PDF de Daviplata) convirtiéndolos en blanco
+                        const isColoredBorder = (r - g > 45 && r > 130) || (Math.max(r, g, b) - Math.min(r, g, b) > 65 && Math.max(r, g, b) > 140);
+                        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+                        const val = (!isColoredBorder && lum < 165) ? 0 : 255;
+                        d[i] = val;
+                        d[i + 1] = val;
+                        d[i + 2] = val;
+                    }
+                    workCtx.putImageData(imageData, 0, 0);
+                }
+
+                const code = jsQR(imageData.data, w, h, { inversionAttempts: 'dontInvert' });
+                if (code && code.data) {
+                    // Mapear las esquinas exactas del QR de vuelta al lienzo maestro de alta resolución
+                    const loc = code.location;
+                    const xs = [loc.topLeftCorner.x, loc.topRightCorner.x, loc.bottomRightCorner.x, loc.bottomLeftCorner.x];
+                    const ys = [loc.topLeftCorner.y, loc.topRightCorner.y, loc.bottomRightCorner.y, loc.bottomLeftCorner.y];
+                    const minX = pass.sx + (Math.min(...xs) / scale);
+                    const maxX = pass.sx + (Math.max(...xs) / scale);
+                    const minY = pass.sy + (Math.min(...ys) / scale);
+                    const maxY = pass.sy + (Math.max(...ys) / scale);
+
+                    const qrW = maxX - minX;
+                    const qrH = maxY - minY;
+                    const pad = Math.max(4, Math.floor(Math.max(qrW, qrH) * 0.015));
+
+                    const cropX = Math.max(0, Math.floor(minX - pad));
+                    const cropY = Math.max(0, Math.floor(minY - pad));
+                    const cropW = Math.min(srcW - cropX, Math.ceil(qrW + pad * 2));
+                    const cropH = Math.min(srcH - cropY, Math.ceil(qrH + pad * 2));
+
+                    // Crear imagen cuadrada limpia de 520x520 con margen blanco puro (Quiet Zone estándar EMVCo)
+                    const outSize = 520;
+                    const quietZone = 24;
+                    const innerSize = outSize - quietZone * 2;
+                    const outCanvas = document.createElement('canvas');
+                    outCanvas.width = outSize;
+                    outCanvas.height = outSize;
+                    const outCtx = outCanvas.getContext('2d');
+                    outCtx.fillStyle = '#FFFFFF';
+                    outCtx.fillRect(0, 0, outSize, outSize);
+                    outCtx.imageSmoothingEnabled = false;
+                    outCtx.drawImage(masterCanvas, cropX, cropY, cropW, cropH, quietZone, quietZone, innerSize, innerSize);
+
+                    // Limpiar cualquier rastro del borde rojo de Daviplata en los márgenes del recorte
+                    const outData = outCtx.getImageData(0, 0, outSize, outSize);
+                    const od = outData.data;
+                    for (let i = 0; i < od.length; i += 4) {
+                        const r = od[i], g = od[i + 1], b = od[i + 2];
+                        const isColored = (r - g > 45 && r > 125) || (Math.max(r, g, b) - Math.min(r, g, b) > 65 && Math.max(r, g, b) > 135);
+                        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+                        const v = (!isColored && lum < 160) ? 0 : 255;
+                        od[i] = v;
+                        od[i + 1] = v;
+                        od[i + 2] = v;
+                    }
+                    outCtx.putImageData(outData, 0, 0);
+
+                    return {
+                        text: code.data,
+                        croppedDataUrl: outCanvas.toDataURL('image/png')
+                    };
+                }
+            }
+            return null;
+        }
+
+        /**
+         * Descarga una copia definitiva del HTML con las tramas y los recortes originales incrustados permanentemente
+         */
+        function exportPermanentHTML() {
+            const nequiRaw = (document.getElementById('rawNequiInput').value || walletPayloads.nequi || '').trim();
+            const daviRaw = (document.getElementById('rawDaviplataInput').value || walletPayloads.daviplata || '').trim();
+
+            if (!nequiRaw && !daviRaw) {
+                showToast('Primero sube al menos uno de tus archivos QR oficiales');
+                return;
+            }
+
+            walletPayloads.nequi = nequiRaw;
+            walletPayloads.daviplata = daviRaw;
+            closeConfigModal();
+
+            let fullDoc = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+            const replacementPayloads = 'const EMBEDDED_OFFICIAL_PAYLOADS = {\n            nequi: ' + JSON.stringify(nequiRaw) + ',\n            daviplata: ' + JSON.stringify(daviRaw) + '\n        };';
+            const replacementImages = 'const EMBEDDED_OFFICIAL_IMAGES = {\n            nequi: ' + JSON.stringify(walletImages.nequi || '') + ',\n            daviplata: ' + JSON.stringify(walletImages.daviplata || '') + '\n        };';
+            const replacementModes = 'const EMBEDDED_AMOUNT_MODES = {\n            nequi: ' + JSON.stringify(amountModeByWallet.nequi || 'tag54') + ',\n            daviplata: ' + JSON.stringify(amountModeByWallet.daviplata || 'tag54') + '\n        };';
+            const replacementTag59Modes = 'const EMBEDDED_TAG59_MODES = {\n            nequi: ' + JSON.stringify(tag59ModeByWallet.nequi || 'llave') + ',\n            daviplata: ' + JSON.stringify(tag59ModeByWallet.daviplata || 'llave') + '\n        };';
+
+            fullDoc = fullDoc.replace(/const EMBEDDED_OFFICIAL_PAYLOADS\s*=\s*\{[\s\S]*?\};/, replacementPayloads);
+            fullDoc = fullDoc.replace(/const EMBEDDED_OFFICIAL_IMAGES\s*=\s*\{[\s\S]*?\};/, replacementImages);
+            fullDoc = fullDoc.replace(/const EMBEDDED_AMOUNT_MODES\s*=\s*\{[\s\S]*?\};/, replacementModes);
+            fullDoc = fullDoc.replace(/const EMBEDDED_TAG59_MODES\s*=\s*\{[\s\S]*?\};/, replacementTag59Modes);
+
+            const blob = new Blob([fullDoc], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'sanchez_sport_bar_qr_oficial.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('¡HTML definitivo descargado con tus QRs originales sellados!');
+        }
+
+        function openConfigModal() {
+            syncModalInputs();
+            const modal = document.getElementById('configModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfigModal() {
+            const modal = document.getElementById('configModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function syncModalInputs() {
+            document.getElementById('rawNequiInput').value = walletPayloads.nequi || '';
+            document.getElementById('rawDaviplataInput').value = walletPayloads.daviplata || '';
+
+            const stNequi = document.getElementById('statusNequiSaved');
+            const stDavi = document.getElementById('statusDaviplataSaved');
+
+            if (walletPayloads.nequi || walletImages.nequi) {
+                stNequi.textContent = 'Vinculado ✓';
+                stNequi.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400';
+            } else {
+                stNequi.textContent = 'Pendiente';
+                stNequi.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-gray-800 text-gray-400';
+            }
+
+            if (walletPayloads.daviplata || walletImages.daviplata) {
+                stDavi.textContent = 'Vinculado ✓';
+                stDavi.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400';
+            } else {
+                stDavi.textContent = 'Pendiente';
+                stDavi.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-gray-800 text-gray-400';
+            }
+        }
+
+        function saveManualPayloads() {
+            const newNequi = document.getElementById('rawNequiInput').value.trim();
+            const newDavi = document.getElementById('rawDaviplataInput').value.trim();
+
+            if (newNequi !== walletPayloads.nequi) {
+                walletImages.nequi = '';
+            }
+            if (newDavi !== walletPayloads.daviplata) {
+                walletImages.daviplata = '';
+            }
+
+            walletPayloads.nequi = newNequi;
+            walletPayloads.daviplata = newDavi;
+            try {
+                localStorage.setItem(STORAGE_KEYS.nequi, walletPayloads.nequi);
+                localStorage.setItem(STORAGE_KEYS.daviplata, walletPayloads.daviplata);
+                localStorage.setItem(STORAGE_IMG_KEYS.nequi, walletImages.nequi);
+                localStorage.setItem(STORAGE_IMG_KEYS.daviplata, walletImages.daviplata);
+            } catch (e) {}
+            syncModalInputs();
+            closeConfigModal();
+            generateEMVCoQR(currentAmount);
+            showToast('QRs oficiales actualizados en la terminal');
+        }
+
+        function copyRawPayload(textareaId) {
+            const el = document.getElementById(textareaId);
+            if (!el.value) return;
+            el.select();
+            try {
+                document.execCommand('copy');
+                showToast('Trama copiada al portapapeles');
+            } catch (e) {}
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('appToast');
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 2400);
+        }
+
+        function setQuickAmount(val) {
+            document.getElementById('amountInput').value = val;
+            currentAmount = val;
+            generateEMVCoQR(currentAmount);
+        }
+
+        function generateCustomQR() {
+            const val = parseFloat(document.getElementById('amountInput').value) || 0;
+            currentAmount = val;
+            generateEMVCoQR(currentAmount);
+        }
+
+        function clearAmount() {
+            document.getElementById('amountInput').value = "";
+            currentAmount = 0;
+            generateEMVCoQR(0);
+        }
+
+        /**
+         * Imprime únicamente el cartel oficial usando reglas nativas @media print
+         * conservando intacto el canvas/imagen del código QR generado
+         */
+        function printPoster() {
+            window.print();
+        }
     </script>
 </body>
 </html>
